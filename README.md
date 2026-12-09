@@ -1,5 +1,8 @@
 # p2pay-rust
 
+[![crates.io](https://img.shields.io/crates/v/p2pay.svg)](https://crates.io/crates/p2pay)
+[![docs.rs](https://img.shields.io/docsrs/p2pay)](https://docs.rs/p2pay)
+
 Async Rust client for the **P2Pay merchant API v1** — HMAC-signed requests, webhook verification and typed models with exact money (satang).
 
 Built against the API reference at `/docs/api.md` (server version **1.4.66**) and covers every endpoint, every webhook event and every documented error code.
