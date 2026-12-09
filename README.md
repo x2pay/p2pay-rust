@@ -10,7 +10,7 @@ Built against the API reference at `/docs/api.md` (server version **1.4.66**) an
 
 ```toml
 [dependencies]
-p2pay = { git = "https://github.com/<you>/p2pay-rust" }
+p2pay = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
