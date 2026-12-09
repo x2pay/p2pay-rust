@@ -1,0 +1,28 @@
+[package]
+name = "p2pay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Async Rust client for the P2Pay merchant API v1 — signed requests, webhook verification and typed models with exact money."
+license = "MIT"
+readme = "README.md"
+keywords = ["p2pay", "payments", "thailand", "promptpay", "webhook"]
+categories = ["api-bindings", "web-programming::http-client"]
+
+[dependencies]
+base64 = "0.23.1"
+chrono = { version = "0.4.45", default-features = false, features = ["serde", "clock", "std"] }
+hex = "0.4.3"
+hmac = "0.13.0"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["time"] }
+url = "2.5.9"
+uuid = { version = "1.29.3", features = ["v4"] }
+
+[dev-dependencies]
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+wiremock = "0.6.5"
