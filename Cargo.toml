@@ -1,12 +1,12 @@
 [package]
 name = "p2pay"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.85"
 description = "Async Rust client for the P2Pay merchant API v1 — signed requests, webhook verification and typed models with exact money."
 license = "MIT"
 readme = "README.md"
-repository = "https://github.com/p2slip/p2pay-rust"
+repository = "https://github.com/x2pay/p2pay-rust"
 documentation = "https://docs.rs/p2pay"
 keywords = ["p2pay", "payments", "thailand", "promptpay", "webhook"]
 categories = ["api-bindings", "web-programming::http-client"]
