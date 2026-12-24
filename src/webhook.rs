@@ -266,6 +266,19 @@ impl WebhookEvent {
     }
 }
 
+// Terminal events imply their status, so a payload without `status` still
+// parses. Events that leave the deposit open (`matched`, `slip_*`, …) do not
+// get a default: their status cannot be inferred from the event name.
+fn completed() -> DepositStatus {
+    DepositStatus::Completed
+}
+fn expired() -> DepositStatus {
+    DepositStatus::Expired
+}
+fn cancelled() -> DepositStatus {
+    DepositStatus::Cancelled
+}
+
 /// Typed event payloads.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -339,7 +352,8 @@ pub struct DepositCompletedData {
     /// Your reference.
     #[serde(default)]
     pub merchant_ref: Option<String>,
-    /// `completed`.
+    /// `completed` (assumed when the server omits it: the event itself says so).
+    #[serde(default = "completed")]
     pub status: DepositStatus,
     /// Amount credited, in baht.
     #[serde(default)]
@@ -426,7 +440,8 @@ pub struct DepositExpiredData {
     /// Your reference.
     #[serde(default)]
     pub merchant_ref: Option<String>,
-    /// `expired`.
+    /// `expired` (assumed when the server omits it: the event itself says so).
+    #[serde(default = "expired")]
     pub status: DepositStatus,
     /// `true` when it was paying your own account.
     #[serde(default)]
@@ -454,7 +469,8 @@ pub struct DepositCancelledData {
     /// Your reference.
     #[serde(default)]
     pub merchant_ref: Option<String>,
-    /// `cancelled`.
+    /// `cancelled` (assumed when the server omits it: the event itself says so).
+    #[serde(default = "cancelled")]
     pub status: DepositStatus,
     /// When the ban ends, if the cancel earned one.
     #[serde(default)]

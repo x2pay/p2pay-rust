@@ -216,6 +216,39 @@ fn topups() {
 }
 
 #[test]
+fn terminal_deposit_events_parse_without_status() {
+    // The abbreviated `deposit.completed` sample on the /docs Webhooks page.
+    let (_, data) = parse(
+        r#"{ "id": "cb_01J8…", "event": "deposit.completed", "createdAt": "2026-07-28T11:06:31.000Z",
+  "data": { "depositId": "3a7e…", "withdrawalId": "9f1c…", "amount": 100 } }"#,
+    );
+    let EventData::DepositCompleted(d) = data else {
+        panic!()
+    };
+    assert_eq!(d.status, DepositStatus::Completed);
+    assert_eq!(d.amount, Some(Baht::from_baht(100)));
+    assert_eq!(d.extra["withdrawalId"], "9f1c…");
+
+    let (_, data) =
+        parse(r#"{ "id": "x", "event": "deposit.expired", "data": { "depositId": "d1" } }"#);
+    assert!(matches!(data, EventData::DepositExpired(d) if d.status == DepositStatus::Expired));
+    let (_, data) =
+        parse(r#"{ "id": "x", "event": "deposit.cancelled", "data": { "depositId": "d1" } }"#);
+    assert!(matches!(data, EventData::DepositCancelled(d) if d.status == DepositStatus::Cancelled));
+
+    // A status the server does send always wins, and open events still require one.
+    let (_, data) = parse(
+        r#"{ "id": "x", "event": "deposit.completed", "data": { "depositId": "d1", "status": "verifying" } }"#,
+    );
+    assert!(matches!(data, EventData::DepositCompleted(d) if d.status == DepositStatus::Verifying));
+    let ev = WebhookEvent::from_slice(
+        br#"{ "id": "x", "event": "deposit.matched", "data": { "depositId": "d1" } }"#,
+    )
+    .unwrap();
+    assert!(ev.data().is_err());
+}
+
+#[test]
 fn unknown_event_is_kept() {
     let (ev, data) = parse(r#"{ "id": "x", "event": "payout.teleported", "data": { "a": 1 } }"#);
     assert_eq!(ev.event, EventType::Other("payout.teleported".into()));

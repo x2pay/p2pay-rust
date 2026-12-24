@@ -95,20 +95,20 @@ async fn unauthenticated_endpoints() {
     Mock::given(method("GET"))
         .and(path("/healthz"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_json(json!({"ok": true, "version": "1.4.66"})),
+            ResponseTemplate::new(200).set_body_json(json!({"ok": true, "version": "1.5.5"})),
         )
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/version"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_json(json!({"name": "p2pay", "version": "1.4.66"})),
+            ResponseTemplate::new(200).set_body_json(json!({"name": "p2pay", "version": "1.5.5"})),
         )
         .mount(&server)
         .await;
     let h = client.health().await.unwrap();
     assert!(h.ok);
-    assert_eq!(client.version().await.unwrap().version, "1.4.66");
+    assert_eq!(client.version().await.unwrap().version, "1.5.5");
     let reqs = server.received_requests().await.unwrap();
     assert!(reqs.iter().all(|r| r.headers.get("x-signature").is_none()));
 }
@@ -385,6 +385,17 @@ async fn slip_outcomes() {
             409,
             json!({ "error": "SLIP_REJECTED", "code": "SLIP_ALREADY_COUNTED", "slipId": "s7" }),
         ),
+        (
+            "d10",
+            409,
+            json!({ "error": "SLIP_ALREADY_COUNTED", "message": "already counted", "slipId": "s10",
+            "depositStatus": "waiting_transfer" }),
+        ),
+        (
+            "d11",
+            409,
+            json!({ "error": "INVALID_STATE", "code": "SLIP_ALREADY_COUNTED" }),
+        ),
     ];
     for (id, status, body) in &cases {
         Mock::given(method("POST"))
@@ -451,9 +462,18 @@ async fn slip_outcomes() {
             ..
         }
     ));
+    // An already-counted slip is an outcome wherever the server puts the code.
+    for id in ["d7", "d10", "d11"] {
+        let o = client.submit_slip(id, &slip).await.unwrap();
+        assert!(
+            matches!(&o, SlipOutcome::Rejected { code: Some(c), .. } if c == "SLIP_ALREADY_COUNTED"),
+            "{id}: {o:?}"
+        );
+    }
+    // A plain rejection has no finer code.
     assert!(matches!(
-        client.submit_slip("d7", &slip).await.unwrap(),
-        SlipOutcome::Rejected { code: Some(c), .. } if c == "SLIP_ALREADY_COUNTED"
+        client.submit_slip("d3", &slip).await.unwrap(),
+        SlipOutcome::Rejected { code: None, .. }
     ));
     let png = [0x89u8, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
     let e = client

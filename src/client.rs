@@ -19,6 +19,7 @@ use crate::signing::{
 };
 use crate::webhook::WebhookVerifier;
 
+const SLIP_ALREADY_COUNTED: &str = "SLIP_ALREADY_COUNTED";
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 const DEFAULT_MAX_RETRIES: u32 = 2;
 const DEFAULT_RETRY_DELAY: Duration = Duration::from_millis(500);
@@ -341,7 +342,8 @@ impl Client {
     /// `POST /v1/deposits/:id/slip` — submit a slip (image or QR payload).
     ///
     /// A `409 SLIP_REJECTED` is returned as [`SlipOutcome::Rejected`], not as
-    /// an error: the deposit stays payable. Only [`SlipOutcome::Verified`]
+    /// an error: the deposit stays payable. So is a slip that was already
+    /// counted (`code: "SLIP_ALREADY_COUNTED"`). Only [`SlipOutcome::Verified`]
     /// means paid. Image errors (`QR_NOT_FOUND`, `UNSUPPORTED_IMAGE`,
     /// `INVALID_IMAGE`, `IMAGE_TOO_LARGE`) are returned as errors.
     pub async fn submit_slip(&self, deposit_id: &str, slip: &SubmitSlip) -> Result<SlipOutcome> {
@@ -352,14 +354,7 @@ impl Client {
             .await?;
         let status = raw.status.as_u16();
         let is_slip_rejected = status == 409
-            && serde_json::from_slice::<Value>(&raw.body)
-                .ok()
-                .and_then(|v| {
-                    v.get("error")
-                        .and_then(Value::as_str)
-                        .map(|s| s == "SLIP_REJECTED")
-                })
-                .unwrap_or(false);
+            && serde_json::from_slice::<Value>(&raw.body).is_ok_and(|v| is_slip_rejection(&v));
         if raw.status.is_success() || is_slip_rejected {
             let resp: SlipResponse = decode(status, &raw.body)?;
             Ok(SlipOutcome::from_response(status, resp))
@@ -734,6 +729,17 @@ fn path_id(id: &str) -> Result<&str> {
     } else {
         Err(Error::InvalidInput(format!("invalid order id: {id:?}")))
     }
+}
+
+/// Whether a `409` body refuses the slip itself, rather than the request (`INVALID_STATE`, …).
+///
+/// The docs name `SLIP_ALREADY_COUNTED` as the `code` in one place and as the
+/// error of the `409` in another, so it is recognised in either field.
+fn is_slip_rejection(body: &Value) -> bool {
+    let field = |k: &str| body.get(k).and_then(Value::as_str);
+    field("error") == Some("SLIP_REJECTED")
+        || field("error") == Some(SLIP_ALREADY_COUNTED)
+        || field("code") == Some(SLIP_ALREADY_COUNTED)
 }
 
 fn is_retryable_status(raw: &RawResponse) -> bool {

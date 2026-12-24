@@ -253,6 +253,6 @@ pub struct VersionInfo {
     /// Service name (`p2pay`).
     #[serde(default)]
     pub name: Option<String>,
-    /// Server version, e.g. `1.4.66`.
+    /// Server version, e.g. `1.5.5`.
     pub version: String,
 }

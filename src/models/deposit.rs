@@ -357,11 +357,14 @@ impl SlipOutcome {
     pub(crate) fn from_response(http_status: u16, r: SlipResponse) -> Self {
         let slip_id = r.slip_id.clone();
         if http_status == 409 {
+            // `SLIP_ALREADY_COUNTED` may come as the error itself; report it as
+            // the finer code either way.
+            let code = r.code.or(r.error.filter(|e| e != "SLIP_REJECTED"));
             return SlipOutcome::Rejected {
                 slip_id,
                 deposit_status: r.deposit_status,
                 message: r.message,
-                code: r.code,
+                code,
             };
         }
         match (&r.status, slip_id) {

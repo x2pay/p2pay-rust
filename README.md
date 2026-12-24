@@ -5,7 +5,7 @@
 
 Async Rust client for the **P2Pay merchant API v1** — HMAC-signed requests, webhook verification and typed models with exact money (satang).
 
-Built against the API reference at `/docs/api.md` (server version **1.4.66**) and covers every endpoint, every webhook event and every documented error code.
+Built against the API reference at `/docs/api.md` (server version **1.5.5**) and covers every endpoint, every webhook event and every documented error code.
 
 > **Server-side only.** Every request is signed with your API secret. Never ship it to a browser or mobile app — put P2Pay behind your own backend.
 
@@ -101,7 +101,7 @@ All 14 events are typed: `deposit.matched`, `deposit.merchant_routed`, `deposit.
 - **Money is exact.** `Baht` stores integer satang and serializes as the JSON number the API expects (`500`, `1234.56`). `Baht::try_from_f64(0.1 + 0.2)` is an error, not ฿0.30000000000000004.
 - **Signing over exact bytes.** The body is serialized once; the same bytes are signed and sent. The signed path includes the query string exactly as sent. Header names and canonical string follow the docs: `{ts}.{nonce}.{METHOD}.{path}.{body}`. `p2pay::signing` exposes the helpers for debugging.
 - **Retries are safe.** `429 RATE_LIMITED` and `503 MAINTENANCE`/`BUSY` are retried (default 2 times, honouring `Retry-After`), each with a fresh timestamp and nonce. Timeouts are retried only for reads and creates (idempotent on `merchantRef`) — never for slips, appeals or cancels. Configure with `ClientBuilder::max_retries`.
-- **Rejected slips are outcomes, not errors.** `409 SLIP_REJECTED` becomes `SlipOutcome::Rejected` — the deposit stays payable.
+- **Rejected slips are outcomes, not errors.** `409 SLIP_REJECTED` becomes `SlipOutcome::Rejected` — the deposit stays payable. A slip that was already counted is the same outcome, with `code: Some("SLIP_ALREADY_COUNTED")`.
 - **Error extras are typed.** `ApiError` exposes `code` (`ErrorCode` enum), `message`, `issues` (VALIDATION), `fields` (INVALID_APPEAL), `deposit` + `pay_url` (PAYER_HAS_OPEN_DEPOSIT), `slip_id`, `retry_after`, and the raw body.
 - **Forward-compatible.** Every enum has an `Other(String)` variant; every response struct keeps unknown fields in `extra`.
 - **Bank codes** parse the documented aliases to the canonical code, as the server does (`"004"` → `KBANK`, `"TMB"`/`"074"` → `TTB`). Thai and English bank names via `name_th()` / `name_en()`.
